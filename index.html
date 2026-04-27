@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NoSQL CRUD UI</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; }
+        .task { border: 1px solid #ccc; padding: 10px; margin-top: 10px; display: flex; justify-content: space-between;}
+    </style>
+</head>
+<body>
+    <h2>Task Manager</h2>
+    
+    <input type="text" id="title" placeholder="Task Title">
+    <select id="status">
+        <option>Pending</option>
+        <option>Completed</option>
+    </select>
+    <button onclick="createTask()">Add Task</button>
+
+    <div id="taskList"></div>
+
+    <script>
+        const API_URL = "http://localhost:8000/tasks/";
+
+        // READ: Fetch and display
+        async function fetchTasks() {
+            const response = await fetch(API_URL);
+            const tasks = await response.json();
+            const list = document.getElementById('taskList');
+            list.innerHTML = '';
+            
+            tasks.forEach(task => {
+                list.innerHTML += `
+                    <div class="task">
+                        <span><strong>${task.title}</strong> (${task.status})</span>
+                        <button onclick="deleteTask('${task.id}')">Delete</button>
+                    </div>
+                `;
+            });
+        }
+
+        // CREATE: Send data to backend
+        async function createTask() {
+            const title = document.getElementById('title').value;
+            const status = document.getElementById('status').value;
+            
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, status })
+            });
+            fetchTasks(); // Refresh list
+        }
+
+        // DELETE: Remove from database
+        async function deleteTask(id) {
+            await fetch(API_URL + id, { method: 'DELETE' });
+            fetchTasks(); // Refresh list
+        }
+
+        // Initial load
+        fetchTasks();
+    </script>
+</body>
+</html>
