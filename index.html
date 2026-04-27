@@ -1,61 +1,364 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>NoSQL CRUD UI</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ gestionnaire de tâches ⚡</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; max-width: 600px; }
-        .task { border: 1px solid #ccc; padding: 10px; margin-top: 10px; display: flex; justify-content: space-between;}
+        /* Base application styles and layout */
+        :root {
+            --bg: #03010b; 
+            --primary: #100a25; 
+            --accent: #2e1c66; 
+            --highlight: #00d4ff; 
+            --text-primary: #f0f0f5;
+            --text-secondary: #aaaabe;
+            --font-stack: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        body {
+            font-family: var(--font-stack);
+            background-color: var(--bg);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-core {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--accent);
+        }
+
+        h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -1px;
+        }
+
+        h2 span { color: var(--highlight); }
+
+        .status-badge {
+            background: rgba(16, 212, 255, 0.1);
+            color: var(--highlight);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1px solid rgba(16, 212, 255, 0.3);
+        }
+
+        .control-panel {
+            background-color: var(--primary);
+            padding: 30px;
+            border-radius: 16px;
+            display: flex;
+            gap: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            border: 1px solid transparent;
+            transition: border var(--ease) 0.3s, box-shadow var(--ease) 0.3s;
+        }
+
+        .control-panel:focus-within {
+            border-color: rgba(16, 212, 255, 0.5);
+            box-shadow: 0 10px 40px rgba(16, 212, 255, 0.15);
+        }
+
+        input, select {
+            flex-grow: 1;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--accent);
+            padding: 15px;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all var(--ease) 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--highlight);
+            background: rgba(255,255,255,0.06);
+        }
+
+        button.action-btn {
+            background-color: var(--highlight);
+            color: var(--bg);
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform var(--ease) 0.1s, opacity var(--ease) 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button.action-btn:hover { opacity: 0.9; }
+        button.action-btn:active { transform: scale(0.97); }
+
+        .icon { width: 1.2em; height: 1.2em; fill: currentColor; }
+
+        #taskList {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .task-card {
+            background-color: var(--accent);
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all var(--ease) 0.3s;
+            animation: slideIn var(--ease) 0.4s;
+            opacity: 1;
+        }
+
+        .task-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            background-color: #39247d;
+        }
+
+        .task-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .task-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .task-status {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .status-completed { color: #10ff9c; }
+        .status-pending { color: var(--text-secondary); }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* --- NEW STYLES FOR THE UPDATE BUTTON --- */
+        button.update-btn {
+            background: rgba(16, 212, 255, 0.1);
+            color: var(--highlight);
+            border: 1px solid rgba(16, 212, 255, 0.3);
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all var(--ease) 0.2s;
+        }
+
+        button.update-btn:hover {
+            background: rgba(16, 212, 255, 0.2);
+            border-color: var(--highlight);
+        }
+
+        button.delete-btn {
+            background: rgba(255, 16, 16, 0.1);
+            color: #ff1010;
+            border: 1px solid rgba(255, 16, 16, 0.2);
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all var(--ease) 0.2s;
+        }
+
+        button.delete-btn:hover {
+            background: rgba(255, 16, 16, 0.2);
+            border-color: #ff1010;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* --- ADD THESE CSS RULES --- */
+.status-badge {
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all var(--ease) 0.3s;
+}
+
+.status-connected {
+    background: rgba(16, 255, 156, 0.1);
+    color: #10ff9c;
+    border: 1px solid rgba(16, 255, 156, 0.3);
+    box-shadow: 0 0 10px rgba(16, 255, 156, 0.2);
+}
+
+.status-disconnected {
+    background: rgba(255, 16, 16, 0.1);
+    color: #ff1010;
+    border: 1px solid rgba(255, 16, 16, 0.4);
+    animation: pulse-red 2s infinite;
+}
+
+@keyframes pulse-red {
+    0% { box-shadow: 0 0 0 0 rgba(255, 16, 16, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 16, 16, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 16, 16, 0); }
+}
     </style>
 </head>
 <body>
-    <h2>Task Manager</h2>
-    
-    <input type="text" id="title" placeholder="Task Title">
-    <select id="status">
-        <option>Pending</option>
-        <option>Completed</option>
-    </select>
-    <button onclick="createTask()">Add Task</button>
+    <div class="app-core">
+        <div class="header">
+            <h2>gestionnaire de tâches</span></h2>
+            <div id="connectionStatus" class="status-badge">● DB Connected</div>
+        </div>
+        
+        <div class="control-panel">
+            <input type="text" id="title" placeholder="Add task ">
+            <select id="status">
+                <option value="Pending">PENDING</option>
+                <option value="Completed">COMPLETED</option>
+            </select>
+            <button class="action-btn" onclick="createTask()">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" /></svg>
+                INITIALIZE
+            </button>
+        </div>
 
-    <div id="taskList"></div>
+        <div id="taskList">
+            </div>
+    </div>
 
     <script>
         const API_URL = "http://localhost:8000/tasks/";
 
         // READ: Fetch and display
-        async function fetchTasks() {
-            const response = await fetch(API_URL);
-            const tasks = await response.json();
-            const list = document.getElementById('taskList');
-            list.innerHTML = '';
-            
-            tasks.forEach(task => {
-                list.innerHTML += `
-                    <div class="task">
-                        <span><strong>${task.title}</strong> (${task.status})</span>
-                        <button onclick="deleteTask('${task.id}')">Delete</button>
-                    </div>
-                `;
-            });
-        }
+        // --- NEW HELPER FUNCTION ---
+function setConnectionStatus(isOnline) {
+    const badge = document.getElementById('connectionStatus');
+    if (isOnline) {
+        badge.className = 'status-badge status-connected';
+        badge.innerHTML = '● DB Connected ';
+    } else {
+        badge.className = 'status-badge status-disconnected';
+        badge.innerHTML = '● Disconnected';
+    }
+}
 
+// --- UPDATED fetchTasks FUNCTION ---
+async function fetchTasks() {
+    try {
+        const response = await fetch(API_URL);
+        
+        // If the server responds but sends an error code (like 500 or 404)
+        if (!response.ok) throw new Error('API Unavailable');
+        
+        const tasks = await response.json();
+        
+        // If we got here, the backend is working perfectly!
+        setConnectionStatus(true); 
+
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+        
+        tasks.forEach(task => {
+            const statusClass = task.status === "Completed" ? "status-completed" : "status-pending";
+            list.innerHTML += `
+                <div class="task-card">
+                    <div class="task-info">
+                        <span class="task-title">${task.title}</span>
+                        <span class="task-status ${statusClass}">${task.status}</span>
+                    </div>
+                    <div class="task-actions">
+                        <button class="update-btn" onclick="toggleTaskStatus('${task.id}', '${task.title}', '${task.status}')">
+                            TOGGLE
+                        </button>
+                        <button class="delete-btn" onclick="deleteTask('${task.id}')">
+                            PURGE
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    } catch (error) {
+        // If the fetch fails entirely (e.g., server is off, network block)
+        console.error('Error fetching tasks:', error);
+        setConnectionStatus(false);
+        document.getElementById('taskList').innerHTML = '<div style="color:#ff1010; text-align:center; padding: 20px; border: 1px dashed rgba(255, 16, 16, 0.3); border-radius: 8px;">Critical failure: Cannot reach FastAPI Server.</div>';
+    }
+}
         // CREATE: Send data to backend
         async function createTask() {
-            const title = document.getElementById('title').value;
+            const titleInput = document.getElementById('title');
+            const title = titleInput.value;
             const status = document.getElementById('status').value;
             
+            if (!title) return; 
+
             await fetch(API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title, status })
             });
-            fetchTasks(); // Refresh list
+            titleInput.value = ''; 
+            fetchTasks(); 
+        }
+
+        // --- NEW UPDATE FUNCTION --- 
+        // Sends a PUT request to your backend to flip the status
+        async function toggleTaskStatus(id, currentTitle, currentStatus) {
+            // Determine the opposite status
+            const newStatus = currentStatus === "Completed" ? "Pending" : "Completed";
+            
+            // Hit the PUT endpoint on your FastAPI server
+            await fetch(API_URL + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    title: currentTitle, // We keep the title the same
+                    status: newStatus    // We inject the new status
+                })
+            });
+            
+            // Refresh the UI to show the new status
+            fetchTasks(); 
         }
 
         // DELETE: Remove from database
         async function deleteTask(id) {
             await fetch(API_URL + id, { method: 'DELETE' });
-            fetchTasks(); // Refresh list
+            fetchTasks(); 
         }
 
         // Initial load
