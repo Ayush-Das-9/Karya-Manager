@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from pymongo import MongoClient
 from bson import ObjectId
+import os 
+from dotenv import load_dotenv
 
 app = FastAPI()
 
@@ -14,10 +16,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Connect to your MongoDB Cluster (Replace with your URI)
-MONGO_URI = "mongodb+srv://This_:123321a1@cluster0.qfopmup.mongodb.net/task_tracker?appName=Cluster0"
-client = MongoClient(MONGO_URI)
-db = client.demo_database
+load_dotenv()  
+MONGO_URI = os.getenv("MONGO_URI")
+client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000, connectTimeoutMS=10000)  # Add timeouts
+db = client.task_tracker  
 collection = db.tasks
 
 # Pydantic model for data validation

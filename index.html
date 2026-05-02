@@ -276,7 +276,7 @@ function setConnectionStatus(isOnline) {
     }
 }
 
-// --- UPDATED fetchTasks FUNCTION ---
+
 async function fetchTasks() {
     try {
         const response = await fetch(API_URL);
@@ -285,8 +285,7 @@ async function fetchTasks() {
         if (!response.ok) throw new Error('API Unavailable');
         
         const tasks = await response.json();
-        
-        // If we got here, the backend is working perfectly!
+    
         setConnectionStatus(true); 
 
         const list = document.getElementById('taskList');
