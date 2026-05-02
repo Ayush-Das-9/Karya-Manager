@@ -1,2 +1,0 @@
-python -m pip install "pymongo[srv]"
-mongodb+srv://<db_username>:<db_password>@cluster0.qfopmup.mongodb.net/?appName=Cluster0
